@@ -2,24 +2,38 @@
 
 ## 概要
 
-**“Knowledge + Canvas + Slides” を1つのWebアプリに統合した、ローカルファースト寄りの最強ノートOS**
+**俺的最強のメモ帳**
 
 ## 機能
 React Honoでつくること
 
 ### Must
-- [ ] PJ/フォルダ（path）＋タグ
-- [ ] Markdown編集 + 画像貼り付け（D&D/ペースト即アップロード）
-- [ ] mermaid / LaTeX ブロック（編集＋プレビュー）
-- [ ] 検索：タイトル/内容（あいまい含む） **1秒以内**
-- [ ] 履歴：自動スナップショット + 復元
+- [x] PJ/フォルダ（path）＋タグ
+- [x] Markdown編集 + 画像貼り付け（D&D/ペースト即アップロード）
+- [x] mermaid / LaTeX ブロック（編集＋プレビュー）
 - [ ] ノート共有（閲覧/編集）
 
 ### Should
-- [ ] draw.io（埋め込み編集＋保存）
-- [ ] 検索：タイトル/内容（あいまい含む） **1秒以内**
+- [x] draw.io（埋め込み編集＋保存）
+- [x] 検索：タイトル/内容（あいまい含む）
 - [ ] 履歴：自動スナップショット + 復元
 - [ ] リアルタイム共同編集（CRDT）
+
+### 実装済み機能
+- ✅ リッチテキストエディタ（TipTap）
+- ✅ 画像アップロード（ドラッグ&ドロップ / ペースト）
+- ✅ Mermaid図表サポート
+- ✅ Draw.io統合
+- ✅ シンタックスハイライト（コードブロック）
+- ✅ タグ管理
+- ✅ 検索機能
+- ✅ キーボードショートカット
+  - `⌘N` - 新規ノート
+  - `⌘K` - 検索
+  - `⌘D` - 図表追加
+  - `⌘B` - 太字
+  - `⌘I` - 斜体
+  - `⌘/` - ショートカット一覧
 
 ### Could 
 - [ ] コメント（範囲指定 + スレッド）
@@ -36,13 +50,13 @@ React Honoでつくること
 
 
 ## 画面構成
-
+左カラムにタイトル、メイン画面にeditorがあればとりあえずは良さそう。
 
 
 ## データ構造
 
 [ Browser (PWA) ]
-   ├─ Editor (Markdown + Canvas)
+   ├─ Editor (Markdown)
    ├─ Realtime Client (CRDT)
    ├─ Search UI
    └─ Export (Marp)
@@ -69,7 +83,7 @@ React Honoでつくること
 * `title`
 * `tags[]`
 * `properties (JSON)`（Notion的）
-* `doc (JSON)`（エディタ内部表現）
+* `doc (JSON)`（エディタ内部表現） RDSないにjsonは嫌いだが…
 * `text_plain`（検索用抽出）
 * `created_by`, `updated_by`, `updated_at`
 
@@ -92,13 +106,42 @@ React Honoでつくること
 
 ## APIエンドポイント
 
+### Notes
+- `GET /api/notes` - ノート一覧取得
+  - Query: `project_id`, `tag`, `search`
+  - Response: `Note[]`
+- `GET /api/notes/:id` - ノート詳細取得
+  - Response: `Note`
+- `POST /api/notes` - ノート作成
+  - Body: `{ project_id, path, title, tags[], properties{}, doc{}, text_plain, user_id }`
+  - Response: `Note`
+- `PUT /api/notes/:id` - ノート更新
+  - Body: `{ title, tags[], properties{}, doc{}, text_plain, user_id }`
+  - Response: `Note`
+- `DELETE /api/notes/:id` - ノート削除
+  - Response: `{ success: true }`
+
+### Versions
+- `GET /api/notes/:id/versions` - バージョン履歴取得
+  - Response: `Version[]`
+- `POST /api/notes/:id/versions` - バージョン作成
+  - Body: `{ type: 'auto'|'manual'|'release', snapshot{}, diff{}, user_id }`
+  - Response: `Version`
+
+### Upload
+- `POST /api/upload` - 画像アップロード
+  - Body: FormData with `file`
+  - Response: `{ url: string }` (Base64 data URL)
 
 
 ## 技術選定
 
 - フレームワーク：Hono + React
-- スタイリング：（選択）
-- データベース：（選択）
+- エディタ：TipTap
+- データベース：PostgreSQL
+- スタイリング：Tailwind CSS
+- 図表：Mermaid, Draw.io
+- シンタックスハイライト：Lowlight
 
 ## 備考
 
