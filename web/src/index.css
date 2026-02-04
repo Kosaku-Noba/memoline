@@ -1,1 +1,98 @@
 @import "tailwindcss";
+
+.ProseMirror {
+  outline: none;
+  min-height: 400px;
+}
+
+.ProseMirror p {
+  margin: 0.5em 0;
+}
+
+.ProseMirror h1 {
+  font-size: 2em;
+  font-weight: bold;
+  margin: 0.67em 0;
+}
+
+.ProseMirror h2 {
+  font-size: 1.5em;
+  font-weight: bold;
+  margin: 0.75em 0;
+}
+
+.ProseMirror h3 {
+  font-size: 1.17em;
+  font-weight: bold;
+  margin: 0.83em 0;
+}
+
+.ProseMirror ul {
+  list-style-type: disc;
+  padding-left: 2em;
+  margin: 0.5em 0;
+}
+
+.ProseMirror ol {
+  list-style-type: decimal;
+  padding-left: 2em;
+  margin: 0.5em 0;
+}
+
+.ProseMirror li {
+  margin: 0.25em 0;
+}
+
+.ProseMirror code {
+  background: #f4f4f4;
+  padding: 0.2em 0.4em;
+  border-radius: 3px;
+  font-family: monospace;
+  color: #e83e8c;
+}
+
+.ProseMirror pre {
+  background: #282c34;
+  color: #abb2bf;
+  padding: 1em;
+  border-radius: 5px;
+  overflow-x: auto;
+  font-family: 'Courier New', monospace;
+  line-height: 1.5;
+}
+
+.ProseMirror pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+/* Syntax highlighting */
+.ProseMirror .hljs-comment { color: #5c6370; font-style: italic; }
+.ProseMirror .hljs-keyword { color: #c678dd; }
+.ProseMirror .hljs-string { color: #98c379; }
+.ProseMirror .hljs-number { color: #d19a66; }
+.ProseMirror .hljs-function { color: #61afef; }
+.ProseMirror .hljs-title { color: #61afef; }
+.ProseMirror .hljs-params { color: #abb2bf; }
+.ProseMirror .hljs-built_in { color: #e6c07b; }
+.ProseMirror .hljs-literal { color: #56b6c2; }
+.ProseMirror .hljs-attr { color: #d19a66; }
+.ProseMirror .hljs-variable { color: #e06c75; }
+.ProseMirror .hljs-tag { color: #e06c75; }
+.ProseMirror .hljs-name { color: #e06c75; }
+.ProseMirror .hljs-regexp { color: #98c379; }
+.ProseMirror .hljs-meta { color: #61afef; }
+
+.ProseMirror img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 5px;
+}
+
+.ProseMirror blockquote {
+  border-left: 3px solid #ccc;
+  padding-left: 1em;
+  margin: 1em 0;
+  color: #666;
+}
