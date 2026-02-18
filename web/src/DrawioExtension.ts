@@ -9,9 +9,8 @@ export default Node.create({
 
   addAttributes() {
     return {
-      data: {
-        default: ''
-      }
+      data: { default: '' },
+      svg: { default: '' }
     }
   },
 

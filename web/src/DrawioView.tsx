@@ -4,50 +4,45 @@ import { useEffect, useRef, useState } from 'react'
 export default function DrawioView({ node, updateAttributes }: any) {
   const [editing, setEditing] = useState(false)
   const [data, setData] = useState(node.attrs.data)
+  const [svgDataUri, setSvgDataUri] = useState(node.attrs.svg || '')
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const pendingExport = useRef(false)
 
   useEffect(() => {
-    if (editing && iframeRef.current) {
-      const handleMessage = (evt: MessageEvent) => {
-        if (evt.data === 'ready') {
+    if (!editing) return
+
+    const handleMessage = (evt: MessageEvent) => {
+      if (typeof evt.data !== 'string' || !evt.data.length) return
+      if (evt.source !== iframeRef.current?.contentWindow) return
+      try {
+        const msg = JSON.parse(evt.data)
+        if (msg.event === 'init') {
           iframeRef.current?.contentWindow?.postMessage(
-            JSON.stringify({ action: 'load', xml: data || '' }),
+            JSON.stringify({ action: 'load', xml: data || '', autosave: 0 }),
             '*'
           )
-        } else if (evt.data.length > 0) {
-          try {
-            const msg = JSON.parse(evt.data)
-            if (msg.event === 'save') {
-              setData(msg.xml)
-              updateAttributes({ data: msg.xml })
-              setEditing(false)
-            } else if (msg.event === 'exit') {
-              setEditing(false)
-            }
-          } catch (e) {}
+        } else if (msg.event === 'save') {
+          setData(msg.xml)
+          updateAttributes({ data: msg.xml })
+          // Request SVG export after save
+          pendingExport.current = true
+          iframeRef.current?.contentWindow?.postMessage(
+            JSON.stringify({ action: 'export', format: 'xmlsvg' }),
+            '*'
+          )
+        } else if (msg.event === 'export' && pendingExport.current) {
+          pendingExport.current = false
+          setSvgDataUri(msg.data)
+          updateAttributes({ svg: msg.data })
+        } else if (msg.event === 'exit') {
+          setEditing(false)
         }
-      }
-
-      window.addEventListener('message', handleMessage)
-      return () => window.removeEventListener('message', handleMessage)
+      } catch (e) {}
     }
-  }, [editing, data, updateAttributes])
 
-  const renderPreview = () => {
-    if (!data) return <div className="text-gray-400 text-center py-8">Click Edit to create diagram</div>
-    
-    // Simple SVG preview extraction from draw.io XML
-    try {
-      const parser = new DOMParser()
-      const doc = parser.parseFromString(data, 'text/xml')
-      const svg = doc.querySelector('svg')
-      if (svg) {
-        return <div dangerouslySetInnerHTML={{ __html: svg.outerHTML }} />
-      }
-    } catch (e) {}
-    
-    return <div className="text-gray-500 text-sm">Diagram saved (click Edit to modify)</div>
-  }
+    window.addEventListener('message', handleMessage)
+    return () => window.removeEventListener('message', handleMessage)
+  }, [editing, data, updateAttributes])
 
   return (
     <NodeViewWrapper className="my-4">
@@ -65,7 +60,7 @@ export default function DrawioView({ node, updateAttributes }: any) {
             </div>
             <iframe
               ref={iframeRef}
-              src="https://embed.diagrams.net/?embed=1&ui=min&spin=1&proto=json&saveAndExit=1"
+              src="https://embed.diagrams.net/?embed=1&ui=kennedy&dark=0&spin=1&proto=json&saveAndExit=1"
               className="w-full h-[600px] border rounded"
             />
           </div>
@@ -81,7 +76,16 @@ export default function DrawioView({ node, updateAttributes }: any) {
               </button>
             </div>
             <div className="flex justify-center min-h-[100px] items-center">
-              {renderPreview()}
+              {svgDataUri ? (
+                <div 
+                  dangerouslySetInnerHTML={{ 
+                    __html: atob(svgDataUri.split(',')[1]).replace('color-scheme: light dark;', 'color-scheme: light;')
+                  }} 
+                  className="max-w-full [&>svg]:max-w-full [&>svg]:h-auto"
+                />
+              ) : (
+                <div className="text-gray-400 text-center py-8">Click Edit to create diagram</div>
+              )}
             </div>
           </div>
         )}

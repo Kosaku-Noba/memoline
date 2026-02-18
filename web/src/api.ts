@@ -14,7 +14,7 @@ export interface Note {
 }
 
 export const api = {
-  async getNotes(params?: { project_id?: string; tag?: string; search?: string }) {
+  async getNotes(params?: { project_id?: string; tag?: string; search?: string; regex?: string }) {
     const query = new URLSearchParams(params as any).toString()
     const res = await fetch(`${API_BASE}/notes?${query}`)
     return res.json() as Promise<Note[]>

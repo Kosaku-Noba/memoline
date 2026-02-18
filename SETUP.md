@@ -38,14 +38,17 @@ pnpm dev
 
 ## Current Features (MVP)
 - ✅ Create/Read/Update/Delete notes
-- ✅ Search notes by content
+- ✅ Search notes by content (fuzzy + regex)
 - ✅ Rich text editor (Markdown)
 - ✅ Tags and properties
+- ✅ Image upload (drag & drop / paste)
+- ✅ Mermaid diagrams
+- ✅ LaTeX blocks
+- ✅ Draw.io integration
 - ✅ Version history API
 
 ## Next Steps
-- [ ] Image upload (drag & drop)
-- [ ] Mermaid diagrams
-- [ ] Draw.io integration
-- [ ] Real-time collaboration
+- [ ] Real-time collaboration (CRDT)
+- [ ] Login (Keycloak)
 - [ ] Better search (Meilisearch)
+- [ ] Auto-save versions

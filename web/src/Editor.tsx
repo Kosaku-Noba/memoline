@@ -1,11 +1,12 @@
 import { useEditor, EditorContent } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import Image from '@tiptap/extension-image'
 import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight'
 import { common, createLowlight } from 'lowlight'
 import { useEffect, useRef } from 'react'
 import MermaidExtension from './MermaidExtension'
 import DrawioExtension from './DrawioExtension'
+import LatexExtension from './LatexExtension'
+import ResizableImage from './ResizableImage'
 
 const lowlight = createLowlight(common)
 
@@ -29,12 +30,13 @@ export default function Editor({ content, onChange }: EditorProps) {
         lowlight,
         defaultLanguage: 'javascript'
       }),
-      Image.configure({
+      ResizableImage.configure({
         inline: true,
         allowBase64: true
       }),
       MermaidExtension,
-      DrawioExtension
+      DrawioExtension,
+      LatexExtension
     ],
     content: content || '<p></p>',
     onUpdate: ({ editor }) => {
@@ -111,17 +113,24 @@ export default function Editor({ content, onChange }: EditorProps) {
   }, [editor])
 
   const addMermaid = () => {
-    editor?.chain().focus().insertContent({
-      type: 'mermaid',
-      attrs: { code: 'graph TD\n  A[Start]-->B[End]' }
-    }).run()
+    editor?.chain().focus().insertContent([
+      { type: 'mermaid', attrs: { code: 'graph TD\n  A[Start]-->B[End]' } },
+      { type: 'paragraph' }
+    ]).run()
   }
 
   const addDrawio = () => {
-    editor?.chain().focus().insertContent({
-      type: 'drawio',
-      attrs: { data: '' }
-    }).run()
+    editor?.chain().focus().insertContent([
+      { type: 'drawio', attrs: { data: '' } },
+      { type: 'paragraph' }
+    ]).run()
+  }
+
+  const addLatex = () => {
+    editor?.chain().focus().insertContent([
+      { type: 'latex', attrs: { code: 'E = mc^2' } },
+      { type: 'paragraph' }
+    ]).run()
   }
 
   return (
@@ -132,6 +141,9 @@ export default function Editor({ content, onChange }: EditorProps) {
         </button>
         <button onClick={addDrawio} disabled={!editor} className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded text-sm disabled:opacity-50">
           🎨 Draw.io
+        </button>
+        <button onClick={addLatex} disabled={!editor} className="px-3 py-1 bg-gray-200 hover:bg-gray-300 rounded text-sm disabled:opacity-50">
+          ∑ LaTeX
         </button>
         <button 
           onClick={() => editor?.chain().focus().toggleBold().run()}

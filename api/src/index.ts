@@ -11,15 +11,21 @@ app.use("*", serveStatic({ root: "../web/dist" }));
 
 // Notes API
 app.get('/api/notes', async (c) => {
-  const { project_id, tag, search } = c.req.query()
+  const { project_id, tag, search, regex } = c.req.query()
   let notes
   
-  if (search) {
-    notes = await sql`SELECT * FROM notes WHERE text_plain ILIKE ${'%' + search + '%'}`
+  if (regex) {
+    try {
+      notes = await sql`SELECT * FROM notes WHERE title ~* ${regex} OR text_plain ~* ${regex} ORDER BY updated_at DESC`
+    } catch (e) {
+      return c.json({ error: 'Invalid regex pattern' }, 400)
+    }
+  } else if (search) {
+    notes = await sql`SELECT * FROM notes WHERE title ILIKE ${'%' + search + '%'} OR text_plain ILIKE ${'%' + search + '%'} ORDER BY updated_at DESC`
   } else if (tag) {
-    notes = await sql`SELECT * FROM notes WHERE ${tag} = ANY(tags)`
+    notes = await sql`SELECT * FROM notes WHERE ${tag} = ANY(tags) ORDER BY updated_at DESC`
   } else if (project_id) {
-    notes = await sql`SELECT * FROM notes WHERE project_id = ${project_id}`
+    notes = await sql`SELECT * FROM notes WHERE project_id = ${project_id} ORDER BY updated_at DESC`
   } else {
     notes = await sql`SELECT * FROM notes ORDER BY updated_at DESC`
   }

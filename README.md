@@ -2,64 +2,47 @@
 
 ## 概要
 
-**俺的最強のメモ帳**
+**何でも書ける、俺的最強のメモ帳**
 
 ## 機能
 React Honoでつくること
 
 ### Must
-- [x] PJ/フォルダ（path）＋タグ
 - [x] Markdown編集 + 画像貼り付け（D&D/ペースト即アップロード）
 - [x] mermaid / LaTeX ブロック（編集＋プレビュー）
-- [ ] ノート共有（閲覧/編集）
+- [x] 検索：タイトル/内容（あいまい含む）
+- [x] 正規表現検索（候補絞り方式）
+- [x] タグ付け機能
 
 ### Should
-- [x] draw.io（埋め込み編集＋保存）
-- [x] 検索：タイトル/内容（あいまい含む）
-- [ ] 履歴：自動スナップショット + 復元
+- [ ] login機能(keycloackとか使う感じで)
 - [ ] リアルタイム共同編集（CRDT）
-
-### 実装済み機能
-- ✅ リッチテキストエディタ（TipTap）
-- ✅ 画像アップロード（ドラッグ&ドロップ / ペースト）
-- ✅ Mermaid図表サポート
-- ✅ Draw.io統合
-- ✅ シンタックスハイライト（コードブロック）
-- ✅ タグ管理
-- ✅ 検索機能
-- ✅ キーボードショートカット
-  - `⌘N` - 新規ノート
-  - `⌘K` - 検索
-  - `⌘D` - 図表追加
-  - `⌘B` - 太字
-  - `⌘I` - 斜体
-  - `⌘/` - ショートカット一覧
+- [x] draw.io（埋め込み編集＋保存）
+- [ ] ノート共有（閲覧/編集）
+- [ ] 履歴：自動スナップショット + 復元
 
 ### Could 
 - [ ] コメント（範囲指定 + スレッド）
-- [ ] 正規表現検索（候補絞り方式）
 - [ ] プロパティ（NotionっぽいJSON属性）+ フィルタビュー
-- [ ] テンプレート（議事録/設計書/ロードマップ等）
-- [ ] メモ→Marp一発（export）
 
 ### Won't (今回は見送る)
-- [ ] Canva/Figma風のビジュアルキャンバス（Excalidraw相当）
+- [ ] Canva/Figma風のビジュアルキャンバス
 - [ ] AI支援（要約/タグ付け/類似ノート提案）
-- [ ] 手書き（ペン）入力
-- [ ] 音声メモ → テキスト化 → ノート化
+- [ ] テンプレート（議事録/設計書/ロードマップ等）
+- [ ] メモ→Marp一発（export）
 
 
 ## 画面構成
 左カラムにタイトル、メイン画面にeditorがあればとりあえずは良さそう。
 
+![alt text](image-1.png)
 
 ## データ構造
 
 [ Browser (PWA) ]
    ├─ Editor (Markdown)
    ├─ Realtime Client (CRDT)
-   ├─ Search UI
-   └─ Export (Marp)
+   └─ Search UI
 
 [ Backend API ]
    ├─ Auth / ACL
@@ -83,7 +66,7 @@ React Honoでつくること
 * `title`
 * `tags[]`
 * `properties (JSON)`（Notion的）
-* `doc (JSON)`（エディタ内部表現） RDSないにjsonは嫌いだが…
+* `doc (JSON)`（エディタ内部表現） RDS内にjsonは嫌いだが…
 * `text_plain`（検索用抽出）
 * `created_by`, `updated_by`, `updated_at`
 
@@ -109,40 +92,27 @@ React Honoでつくること
 ### Notes
 - `GET /api/notes` - ノート一覧取得
   - Query: `project_id`, `tag`, `search`
-  - Response: `Note[]`
 - `GET /api/notes/:id` - ノート詳細取得
-  - Response: `Note`
 - `POST /api/notes` - ノート作成
   - Body: `{ project_id, path, title, tags[], properties{}, doc{}, text_plain, user_id }`
-  - Response: `Note`
 - `PUT /api/notes/:id` - ノート更新
   - Body: `{ title, tags[], properties{}, doc{}, text_plain, user_id }`
-  - Response: `Note`
 - `DELETE /api/notes/:id` - ノート削除
-  - Response: `{ success: true }`
 
 ### Versions
 - `GET /api/notes/:id/versions` - バージョン履歴取得
-  - Response: `Version[]`
 - `POST /api/notes/:id/versions` - バージョン作成
   - Body: `{ type: 'auto'|'manual'|'release', snapshot{}, diff{}, user_id }`
-  - Response: `Version`
 
 ### Upload
 - `POST /api/upload` - 画像アップロード
   - Body: FormData with `file`
-  - Response: `{ url: string }` (Base64 data URL)
+  - Response: `{ url: string }`
+
 
 
 ## 技術選定
 
 - フレームワーク：Hono + React
-- エディタ：TipTap
-- データベース：PostgreSQL
-- スタイリング：Tailwind CSS
-- 図表：Mermaid, Draw.io
-- シンタックスハイライト：Lowlight
-
-## 備考
-
-（その他、気になる点や挑戦したいこと）
+- スタイリング：（選択）
+- データベース：（選択）

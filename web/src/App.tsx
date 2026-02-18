@@ -6,6 +6,7 @@ export default function App() {
   const [notes, setNotes] = useState<Note[]>([])
   const [currentNote, setCurrentNote] = useState<Note | null>(null)
   const [search, setSearch] = useState('')
+  const [useRegex, setUseRegex] = useState(false)
 
   useEffect(() => {
     loadNotes()
@@ -46,8 +47,13 @@ export default function App() {
 
   const handleSearch = async (q: string) => {
     setSearch(q)
-    const data = await api.getNotes({ search: q })
-    setNotes(data)
+    if (useRegex) {
+      const data = await api.getNotes({ regex: q })
+      setNotes(data)
+    } else {
+      const data = await api.getNotes({ search: q })
+      setNotes(data)
+    }
   }
 
   const handleCreate = async () => {
@@ -67,14 +73,37 @@ export default function App() {
 
   const handleSave = async (content: string) => {
     if (!currentNote) return
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = content
+    const textPlain = tempDiv.textContent || tempDiv.innerText || ''
     const updated = await api.updateNote(currentNote.id, {
       ...currentNote,
       doc: { html: content },
-      text_plain: content.replace(/<[^>]*>/g, ''),
+      text_plain: textPlain,
       user_id: '00000000-0000-0000-0000-000000000000'
     })
     setNotes(notes.map(n => n.id === updated.id ? updated : n))
   }
+
+  const handleTitleChange = async (title: string) => {
+    if (!currentNote) return
+    const updated = { ...currentNote, title }
+    setCurrentNote(updated)
+    const saved = await api.updateNote(currentNote.id, {
+      ...updated,
+      user_id: '00000000-0000-0000-0000-000000000000'
+    })
+    setNotes(notes.map(n => n.id === saved.id ? saved : n))
+  }
+
+  const handleDelete = async () => {
+    if (!currentNote) return
+    if (!confirm(`Delete "${currentNote.title}"?`)) return
+    await api.deleteNote(currentNote.id)
+    setNotes(notes.filter(n => n.id !== currentNote.id))
+    setCurrentNote(null)
+  }
+
 
   return (
     <div className="flex h-screen">
@@ -82,13 +111,23 @@ export default function App() {
         <div className="mb-2 text-xs text-gray-500 flex justify-between items-center">
           <span>Press ⌘/ for shortcuts</span>
         </div>
-        <input
-          type="text"
-          placeholder="Search... (⌘K)"
-          value={search}
-          onChange={(e) => handleSearch(e.target.value)}
-          className="w-full mb-4 px-3 py-2 border rounded"
-        />
+        <div className="mb-2">
+          <input
+            type="text"
+            placeholder={useRegex ? "Regex search..." : "Search... (⌘K)"}
+            value={search}
+            onChange={(e) => handleSearch(e.target.value)}
+            className="w-full px-3 py-2 border rounded"
+          />
+          <label className="flex items-center gap-2 mt-1 text-xs">
+            <input
+              type="checkbox"
+              checked={useRegex}
+              onChange={(e) => setUseRegex(e.target.checked)}
+            />
+            Regex mode
+          </label>
+        </div>
         <button
           onClick={handleCreate}
           className="w-full mb-4 px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white rounded"
@@ -99,18 +138,36 @@ export default function App() {
           {notes.map(note => (
             <div
               key={note.id}
-              onClick={() => setCurrentNote(note)}
-              className={`p-2 cursor-pointer rounded ${currentNote?.id === note.id ? 'bg-blue-100' : 'hover:bg-gray-100'}`}
+              className={`p-2 rounded flex justify-between items-start gap-2 group ${currentNote?.id === note.id ? 'bg-blue-100' : 'hover:bg-gray-100'}`}
             >
-              <div className="font-medium">{note.title}</div>
-              <div className="text-xs text-gray-500">{note.path}</div>
-              {note.tags.length > 0 && (
-                <div className="flex gap-1 mt-1 flex-wrap">
-                  {note.tags.map(tag => (
-                    <span key={tag} className="text-xs px-1 bg-blue-50 text-blue-600 rounded">{tag}</span>
-                  ))}
-                </div>
-              )}
+              <div 
+                onClick={() => setCurrentNote(note)}
+                className="flex-1 cursor-pointer"
+              >
+                <div className="font-medium">{note.title}</div>
+                <div className="text-xs text-gray-500">{note.path}</div>
+                {note.tags.length > 0 && (
+                  <div className="flex gap-1 mt-1 flex-wrap">
+                    {note.tags.map(tag => (
+                      <span key={tag} className="text-xs px-1 bg-blue-50 text-blue-600 rounded">{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation()
+                  if (confirm(`Delete "${note.title}"?`)) {
+                    api.deleteNote(note.id)
+                    setNotes(notes.filter(n => n.id !== note.id))
+                    if (currentNote?.id === note.id) setCurrentNote(null)
+                  }
+                }}
+                className="text-red-500 hover:text-red-700 text-sm opacity-0 group-hover:opacity-100"
+                title="Delete"
+              >
+                🗑️
+              </button>
             </div>
           ))}
         </div>
@@ -118,12 +175,21 @@ export default function App() {
       <div className="flex-1 p-4">
         {currentNote ? (
           <div>
-            <input
-              type="text"
-              value={currentNote.title}
-              onChange={(e) => setCurrentNote({ ...currentNote, title: e.target.value })}
-              className="text-2xl font-bold mb-2 w-full border-b pb-2"
-            />
+            <div className="flex justify-between items-center mb-2">
+              <input
+                type="text"
+                value={currentNote.title}
+                onChange={(e) => handleTitleChange(e.target.value)}
+                className="text-2xl font-bold w-full border-b pb-2"
+              />
+              <button
+                onClick={handleDelete}
+                className="ml-2 px-4 py-2 text-red-600 hover:bg-red-50 rounded text-xl"
+                title="Delete note"
+              >
+                🗑️
+              </button>
+            </div>
             <div className="mb-4 flex gap-2 items-center">
               <input
                 type="text"
