@@ -16,12 +16,24 @@ app.get('/api/notes', async (c) => {
   
   if (regex) {
     try {
-      notes = await sql`SELECT * FROM notes WHERE title ~* ${regex} OR text_plain ~* ${regex} ORDER BY updated_at DESC`
+      notes = await sql`
+        SELECT * FROM notes 
+        WHERE title ~* ${regex} 
+           OR text_plain ~* ${regex}
+           OR array_to_string(tags, ' ') ~* ${regex}
+        ORDER BY updated_at DESC
+      `
     } catch (e) {
       return c.json({ error: 'Invalid regex pattern' }, 400)
     }
   } else if (search) {
-    notes = await sql`SELECT * FROM notes WHERE title ILIKE ${'%' + search + '%'} OR text_plain ILIKE ${'%' + search + '%'} ORDER BY updated_at DESC`
+    notes = await sql`
+      SELECT * FROM notes 
+      WHERE title ILIKE ${'%' + search + '%'} 
+         OR text_plain ILIKE ${'%' + search + '%'}
+         OR array_to_string(tags, ' ') ILIKE ${'%' + search + '%'}
+      ORDER BY updated_at DESC
+    `
   } else if (tag) {
     notes = await sql`SELECT * FROM notes WHERE ${tag} = ANY(tags) ORDER BY updated_at DESC`
   } else if (project_id) {

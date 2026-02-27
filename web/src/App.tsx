@@ -7,6 +7,9 @@ export default function App() {
   const [currentNote, setCurrentNote] = useState<Note | null>(null)
   const [search, setSearch] = useState('')
   const [useRegex, setUseRegex] = useState(false)
+  const [currentPath, setCurrentPath] = useState('/')
+  const [showNewFolder, setShowNewFolder] = useState(false)
+  const [showAllNotes, setShowAllNotes] = useState(false)
 
   useEffect(() => {
     loadNotes()
@@ -45,6 +48,24 @@ export default function App() {
     setNotes(data)
   }
 
+  const getFolders = () => {
+    const folders = new Set<string>()
+    notes.forEach(note => {
+      const parts = note.path.split('/').filter(Boolean)
+      let current = ''
+      parts.forEach(part => {
+        current += '/' + part
+        folders.add(current)
+      })
+    })
+    return Array.from(folders).sort()
+  }
+
+  const getNotesInPath = (path: string) => {
+    if (showAllNotes) return notes.filter(n => n.title !== '.folder')
+    return notes.filter(n => n.path === path && n.title !== '.folder')
+  }
+
   const handleSearch = async (q: string) => {
     setSearch(q)
     if (useRegex) {
@@ -59,7 +80,7 @@ export default function App() {
   const handleCreate = async () => {
     const note = await api.createNote({
       project_id: '00000000-0000-0000-0000-000000000000',
-      path: '/',
+      path: currentPath,
       title: 'New Note',
       tags: [],
       properties: {},
@@ -69,6 +90,23 @@ export default function App() {
     })
     setNotes([note, ...notes])
     setCurrentNote(note)
+  }
+
+  const handleCreateFolder = async (folderName: string) => {
+    const newPath = currentPath === '/' ? `/${folderName}` : `${currentPath}/${folderName}`
+    // Create a placeholder note in the folder
+    const note = await api.createNote({
+      project_id: '00000000-0000-0000-0000-000000000000',
+      path: newPath,
+      title: '.folder',
+      tags: [],
+      properties: {},
+      doc: {},
+      text_plain: '',
+      user_id: '00000000-0000-0000-0000-000000000000'
+    })
+    setNotes([note, ...notes])
+    setShowNewFolder(false)
   }
 
   const handleSave = async (content: string) => {
@@ -111,7 +149,99 @@ export default function App() {
         <div className="mb-2 text-xs text-gray-500 flex justify-between items-center">
           <span>Press ⌘/ for shortcuts</span>
         </div>
-        <div className="mb-2">
+        
+        {/* Folder navigation */}
+        <div className="mb-2 text-sm">
+          <div className="flex items-center justify-between mb-2">
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={showAllNotes}
+                onChange={(e) => setShowAllNotes(e.target.checked)}
+              />
+              Show all notes
+            </label>
+          </div>
+          
+          {!showAllNotes && (
+            <>
+              <div className="flex items-center gap-1 mb-1">
+            <button
+              onClick={() => setCurrentPath('/')}
+              className="text-blue-600 hover:underline"
+            >
+              📁 Root
+            </button>
+            {currentPath !== '/' && currentPath.split('/').filter(Boolean).map((part, i, arr) => {
+              const path = '/' + arr.slice(0, i + 1).join('/')
+              return (
+                <span key={path} className="flex items-center gap-1">
+                  <span>/</span>
+                  <button
+                    onClick={() => setCurrentPath(path)}
+                    className="text-blue-600 hover:underline"
+                  >
+                    {part}
+                  </button>
+                </span>
+              )
+            })}
+          </div>
+          
+          {/* Subfolders */}
+          <div className="ml-2 space-y-1">
+            {getFolders()
+              .filter(f => {
+                const parent = f.substring(0, f.lastIndexOf('/')) || '/'
+                return parent === currentPath
+              })
+              .map(folder => (
+                <button
+                  key={folder}
+                  onClick={() => setCurrentPath(folder)}
+                  className="block text-left text-sm hover:bg-gray-100 px-2 py-1 rounded w-full"
+                >
+                  📂 {folder.split('/').pop()}
+                </button>
+              ))}
+          </div>
+          
+          {/* New folder button */}
+          {showNewFolder ? (
+            <div className="mt-2 flex gap-1">
+              <input
+                type="text"
+                placeholder="Folder name"
+                className="flex-1 px-2 py-1 border rounded text-xs"
+                autoFocus
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.currentTarget.value) {
+                    handleCreateFolder(e.currentTarget.value)
+                  } else if (e.key === 'Escape') {
+                    setShowNewFolder(false)
+                  }
+                }}
+              />
+              <button
+                onClick={() => setShowNewFolder(false)}
+                className="px-2 py-1 text-xs bg-gray-200 rounded"
+              >
+                ✕
+              </button>
+            </div>
+          ) : (
+            <button
+              onClick={() => setShowNewFolder(true)}
+              className="mt-2 text-xs text-blue-600 hover:underline"
+            >
+              + New Folder
+            </button>
+          )}
+            </>
+          )}
+        </div>
+        
+        <div className="mb-2 border-t pt-2">
           <input
             type="text"
             placeholder={useRegex ? "Regex search..." : "Search... (⌘K)"}
@@ -135,7 +265,9 @@ export default function App() {
           ➕ New Note (⌘N)
         </button>
         <div className="space-y-2 overflow-y-auto flex-1">
-          {notes.map(note => (
+          {getNotesInPath(currentPath)
+            .filter(note => note.title !== '.folder')
+            .map(note => (
             <div
               key={note.id}
               className={`p-2 rounded flex justify-between items-start gap-2 group ${currentNote?.id === note.id ? 'bg-blue-100' : 'hover:bg-gray-100'}`}
